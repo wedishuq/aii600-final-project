@@ -1,0 +1,236 @@
+{
+  "synthetic": false,
+  "split_date": "2026-10-23",
+  "cutoff": 0.047619047619047616,
+  "c_fp": 1000,
+  "c_fn": 20000,
+  "test_start": "2026-10-23",
+  "test_end": "2026-11-27",
+  "n_test": 187,
+  "n_test_mal": 9,
+  "n_train": 346,
+  "n_train_mal": 12,
+  "model": "model B (+ role-fit)",
+  "costs": {
+    "close every alert": {
+      "cost / incident": 962.5668449197861,
+      "escalated": 0.0,
+      "attacks caught": 0.0,
+      "attacks missed": 9.0,
+      "false positives escalated": 0.0
+    },
+    "escalate every alert": {
+      "cost / incident": 951.8716577540107,
+      "escalated": 187.0,
+      "attacks caught": 9.0,
+      "attacks missed": 0.0,
+      "false positives escalated": 178.0
+    },
+    "model A (incident features)": {
+      "cost / incident": 716.5775401069519,
+      "escalated": 17.0,
+      "attacks caught": 3.0,
+      "attacks missed": 6.0,
+      "false positives escalated": 14.0
+    },
+    "model B (+ role-fit)": {
+      "cost / incident": 716.5775401069519,
+      "escalated": 17.0,
+      "attacks caught": 3.0,
+      "attacks missed": 6.0,
+      "false positives escalated": 14.0
+    },
+    "model C (familiarity + LOTL)": {
+      "cost / incident": 716.5775401069519,
+      "escalated": 17.0,
+      "attacks caught": 3.0,
+      "attacks missed": 6.0,
+      "false positives escalated": 14.0
+    },
+    "rule: escalate unless familiar": {
+      "cost / incident": 1000.0,
+      "escalated": 7.0,
+      "attacks caught": 0.0,
+      "attacks missed": 9.0,
+      "false positives escalated": 7.0
+    },
+    "rule + LOTL guard": {
+      "cost / incident": 1497.326203208556,
+      "escalated": 142.0,
+      "attacks caught": 2.0,
+      "attacks missed": 7.0,
+      "false positives escalated": 140.0
+    }
+  },
+  "diff": {
+    "model B (+ role-fit) \u2212 close every alert": [
+      -246.98395721925135,
+      -668.4491978609626,
+      69.51871657754009
+    ],
+    "model B (+ role-fit) \u2212 escalate every alert": [
+      -252.34759358288767,
+      -700.5347593582887,
+      245.98930481283412
+    ],
+    "model B (+ role-fit) \u2212 model A (incident features)": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "model C (familiarity + LOTL) \u2212 model A (incident features)": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "rule + LOTL guard \u2212 close every alert": [
+      541.9839572192515,
+      197.86096256684493,
+      786.0962566844919
+    ],
+    "model B (+ role-fit) \u2212 rule + LOTL guard": [
+      -788.9679144385026,
+      -1251.3368983957218,
+      -326.0695187165777
+    ]
+  },
+  "risk": {
+    "closed": 170.0,
+    "attacks_in_closed": 6.0,
+    "rate": 0.03529411764705882,
+    "lo": 0.017461206793935723,
+    "hi": 0.06467605921346312,
+    "model_expected": 0.02832739250417587,
+    "escalated": 17.0,
+    "attacks_in_escalated": 3.0
+  },
+  "value": {
+    "cost_now": 716.5775401069519,
+    "evpi_per_alert": 716.5775401069519,
+    "evpi_per_month": 116541.71428571429,
+    "one_more_attack_per_alert": 106.95187165775401,
+    "alerts_per_month": 162.63657142857141,
+    "close_all_per_month": 156548.57142857142,
+    "model_saving_per_month": 40006.85714285714
+  },
+  "expected_cost": 586.7609407001187,
+  "straddle_share": 0.5080213903743316,
+  "role_acc": 0.06951724137931034,
+  "role_chance": 0.02564102564102564,
+  "role_missing": 0.9155722326454033,
+  "lotl_share": 0.7054409005628518,
+  "sens": {
+    "c_FN = $5,000": {
+      "cutoff t": 0.16666666666666666,
+      "escalated by model": 15.0,
+      "model": 224.59893048128342,
+      "close every alert": 240.64171122994654,
+      "escalate every alert": 951.8716577540107
+    },
+    "c_FN = $10,000": {
+      "cutoff t": 0.09090909090909091,
+      "escalated by model": 17.0,
+      "model": 395.72192513368987,
+      "close every alert": 481.2834224598931,
+      "escalate every alert": 951.8716577540107
+    },
+    "c_FN = $20,000": {
+      "cutoff t": 0.047619047619047616,
+      "escalated by model": 17.0,
+      "model": 716.5775401069519,
+      "close every alert": 962.5668449197861,
+      "escalate every alert": 951.8716577540107
+    },
+    "c_FN = $50,000": {
+      "cutoff t": 0.0196078431372549,
+      "escalated by model": 133.0,
+      "model": 663.1016042780749,
+      "close every alert": 2406.4171122994653,
+      "escalate every alert": 951.8716577540107
+    },
+    "c_FN = $100,000": {
+      "cutoff t": 0.009900990099009901,
+      "escalated by model": 187.0,
+      "model": 951.8716577540107,
+      "close every alert": 4812.834224598931,
+      "escalate every alert": 951.8716577540107
+    }
+  },
+  "model_features": [
+    "severity_id",
+    "cloud_analytics",
+    "n_techniques",
+    "role_fit_pct"
+  ],
+  "same_decisions_as_A": {
+    "B": true,
+    "C": true
+  },
+  "coefs": {
+    "severity_id": {
+      "coef": 0.378602648799426,
+      "or": 1.4602426912642765,
+      "or_lo": 0.9563572647573062,
+      "or_hi": 1.8088721515836281,
+      "sd": 0.2060694199714391
+    },
+    "cloud_analytics": {
+      "coef": 0.060148377324209884,
+      "or": 1.061994110700069,
+      "or_lo": 0.7759397996310206,
+      "or_hi": 1.3081645309792787,
+      "sd": 0.2443634503219118
+    },
+    "n_techniques": {
+      "coef": -0.27656069152338797,
+      "or": 0.7583875900367388,
+      "or_lo": 0.4702467348646815,
+      "or_hi": 1.177591133933632,
+      "sd": 1.3719139708339425
+    },
+    "role_fit_pct": {
+      "coef": 0.21353290095940114,
+      "or": 1.238044230440981,
+      "or_lo": 1.1202526638030579,
+      "or_hi": 1.3770839591383164,
+      "sd": 0.1122907194548178
+    }
+  },
+  "intercept": -3.5278094891361342,
+  "penalty_C": 0.31622776601683794,
+  "cv_logloss": {
+    "A": 0.1473434097874812,
+    "B": 0.1464534106680377,
+    "C": 0.1475747795900328
+  },
+  "heldout_logloss": {
+    "model": 0.17414424512432228,
+    "constant": 0.19538392694037302
+  },
+  "sim": {
+    "features": [
+      "severity_id",
+      "cloud_analytics",
+      "n_techniques",
+      "role_fit_pct"
+    ],
+    "true": [
+      0.378602648799426,
+      0.060148377324209884,
+      -0.27656069152338797,
+      0.21353290095940114
+    ],
+    "spread_train": [
+      0.9263774183676584,
+      1.6053038433917468,
+      2.4794656759760687,
+      1.1859751870579671
+    ],
+    "spread_10x": [
+      0.2728243642870286,
+      0.30227863149993195,
+      0.35109197411629844,
+      0.4110755872105536
+    ]
+  }
+}

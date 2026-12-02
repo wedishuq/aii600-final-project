@@ -1,0 +1,96 @@
+/*-- scss:defaults --*/
+$navy: #0f1b2d;
+$ink: #1d2433;
+$muted: #5f6b7a;
+$blue: #257de0;
+$orange: #f47230;
+$paper: #fbfaf7;
+
+$body-bg: $paper;
+$body-color: $ink;
+$link-color: $blue;
+$font-family-sans-serif: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+$presentation-heading-font: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+$presentation-heading-color: $navy;
+$presentation-heading-font-weight: 700;
+$presentation-font-size-root: 30px;
+$presentation-h2-font-size: 1.45em;
+
+/*-- scss:rules --*/
+.reveal .slides section { text-align: left; }
+
+.reveal h2 {
+  letter-spacing: -0.015em;
+  margin-bottom: 0.15em;
+  padding-bottom: 0.25em;
+  border-bottom: 3px solid $orange;
+  display: inline-block;
+}
+.reveal .kicker {
+  text-transform: uppercase; letter-spacing: 0.14em; font-size: 0.5em; font-weight: 700;
+  color: $orange; margin: 0 0 0.2em 0;
+}
+.reveal .lead { font-size: 1.0em; line-height: 1.38; color: $ink; margin-top: 0.6em; }
+.reveal .lead strong { color: $navy; }
+.reveal .muted { color: $muted; }
+.reveal .small { font-size: 0.62em; color: $muted; line-height: 1.45; margin-top: 1.1em; }
+
+/* big-number cards */
+.reveal .stats { display: flex; gap: 0.7em; margin-top: 1.0em; }
+.reveal .stat {
+  flex: 1; background: #ffffff; border-radius: 16px; padding: 0.8em 0.85em 0.9em; 
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.06), 0 6px 18px rgba(15, 27, 45, 0.06);
+  border-top: 5px solid $blue;
+}
+.reveal .stat.warn { border-top-color: $orange; }
+.reveal .stat.dark { background: $navy; color: #ffffff; border-top-color: $orange; }
+.reveal .stat .num { font-size: 2.15em; font-weight: 800; line-height: 1.05; color: $navy; letter-spacing: -0.02em; }
+.reveal .stat.warn .num { color: $orange; }
+.reveal .stat.dark .num { color: #ffffff; }
+.reveal .stat .lbl { font-size: 0.6em; line-height: 1.4; color: $muted; margin-top: 0.5em; }
+.reveal .stat.dark .lbl { color: #c9d3e0; }
+
+.reveal .callout-line {
+  margin-top: 1.1em; padding: 0.7em 0.9em; border-left: 6px solid $orange; background: #fff4ec;
+  border-radius: 0 12px 12px 0; font-size: 0.72em; line-height: 1.45;
+}
+.reveal ul.tight { margin-top: 0.9em; }
+.reveal ul.tight li { font-size: 0.74em; line-height: 1.4; margin-bottom: 0.45em; }
+
+/* title slide */
+.reveal .slides section#title-slide,
+.reveal .slides section.title-slide { text-align: left; }
+#title-slide {
+  &::before { content: "AII 600 · FINAL PROJECT"; display: block; color: #f47230; font-weight: 700;
+              letter-spacing: 0.18em; font-size: 0.5em; margin-bottom: 0.8em; }
+  .title { font-size: 1.75em; color: #ffffff; line-height: 1.1; letter-spacing: -0.02em; max-width: 16em; }
+  .subtitle { color: #f6b089; font-size: 0.85em; margin-top: 0.4em; font-weight: 500; }
+  .quarto-title-authors { justify-content: flex-start; margin-top: 2.2em; }
+  .quarto-title-author { padding-left: 0; }
+  .quarto-title-author-name { color: #ffffff; font-size: 0.7em; font-weight: 600; }
+  .date { color: #c9d3e0; font-size: 0.6em; }
+}
+.reveal .slide-number { color: $muted; background: transparent; font-size: 0.45em; }
+.reveal .footer { font-size: 0.4em; color: $muted; }
+
+/* question slides: denser, smaller type */
+.reveal .slides section.qa { font-size: 0.86em; }
+.reveal section.qa h2 { font-size: 1.3em; }
+.reveal ol.steps { margin-top: 0.4em; }
+.reveal ol.steps li { font-size: 0.78em; line-height: 1.45; margin-bottom: 0.35em; }
+.reveal ul.qa-list li { font-size: 0.74em; margin-bottom: 0.25em; }
+.reveal .formula { font-size: 0.82em; line-height: 1.7; background: #ffffff; border-left: 5px solid $orange; border-radius: 0 12px 12px 0; padding: 0.5em 0.8em; margin: 0.6em 0; }
+.reveal .formula .muted { font-size: 0.75em; }
+.reveal section.qa .three { margin-top: 0.9em; }
+.reveal section.qa .three .panel { min-height: 9.5em; }
+.reveal table.qt { width: 100%; border-collapse: collapse; font-size: 0.7em; margin-top: 0.4em; }
+.reveal table.qt th { text-align: left; border-bottom: 2px solid $navy; padding: 0.3em 0.4em; color: $navy; }
+.reveal table.qt td { border-bottom: 1px solid #dde2e8; padding: 0.28em 0.4em; }
+.reveal table.qt tr.hl td { background: #fff4ec; font-weight: 700; }
+.reveal .three { display: flex; gap: 0.6em; margin-top: 0.6em; }
+.reveal .three .panel { flex: 1; background: #ffffff; border-radius: 14px; padding: 0.6em 0.8em;
+  box-shadow: 0 1px 2px rgba(15, 27, 45, 0.06), 0 6px 18px rgba(15, 27, 45, 0.06); border-top: 5px solid $blue; }
+.reveal .three .panel:first-child { border-top-color: $orange; }
+.reveal .three h4 { margin: 0 0 0.3em 0; font-size: 0.85em; color: $navy; }
+.reveal .three p, .reveal .three li { font-size: 0.7em; line-height: 1.45; }
+.reveal .three ul { margin: 0; padding-left: 1.1em; }

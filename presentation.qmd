@@ -1,26 +1,163 @@
 ---
-title: "Project title"
+title: "Close or escalate?"
+subtitle: "Pricing endpoint alerts with a probability and two costs"
+author: "Abel Rezene (@wedishuq) · GMU AII 600 · Final Project"
+date: "2026-12-02"
+date-format: "D MMMM YYYY"
+jupyter: python3
+execute:
+  echo: false
+  warning: false
 format:
   revealjs:
+    theme: [default, theme.scss]
     embed-resources: true
     self-contained-math: true
     slide-number: true
     width: 1280
     height: 720
+    margin: 0.06
+    transition: fade
+    transition-speed: fast
+    footer: "AII 600 · held-out weeks, cost per alert"
+title-slide-attributes:
+  data-background-gradient: "linear-gradient(135deg, #0f1b2d 0%, #1c3557 60%, #24497a 100%)"
 ---
+
+```{python}
+# Every number on these slides comes from fig/results.json, written by analysis.ipynb (Decision section),
+# so the slides and the held-out score cannot disagree. Re-run the notebook, then render.
+import json
+R = json.load(open("fig/results.json"))
+M = R["model"]
+cm, cc, ce = R["costs"][M], R["costs"]["close every alert"], R["costs"]["escalate every alert"]
+rule = R["costs"]["rule + LOTL guard"]
+fam = R["costs"]["rule: escalate unless familiar"]
+d_mu, d_lo, d_hi = R["diff"][f"{M} − close every alert"]
+money = lambda x: f"${x:,.0f}" if x >= 0 else f"−${-x:,.0f}"
+pct = lambda x, k=1: f"{100 * x:.{k}f}%"
+
+n, k = R["n_test"], R["n_test_mal"]
+esc, caught = int(cm["escalated"]), int(cm["attacks caught"])
+one_in = n / esc if esc else float("nan")
+saving = cc["cost / incident"] - cm["cost / incident"]
+share_saved = saving / cc["cost / incident"]
+proven = d_hi < 0
+verdict = ("cheaper than closing every alert, and the 95% interval stays below zero."
+           if proven else
+           "probably cheaper than closing every alert, but with "
+           f"{k} attacks held out the 95% interval still reaches {money(d_hi)} above zero.")
+rk = R["risk"]
+v = R["value"]
+fam_missed = int(fam["attacks missed"])
+sens50 = R["sens"].get("c_FN = $50,000", {})
+period = f'{R["test_start"]} to {R["test_end"]}'
+FEAT_WORDS = {"severity_id": "severity", "cloud_analytics": "detection type", "n_techniques": "number of attack techniques",
+              "role_fit_pct": "role-fit", "familiarity_guarded": "familiarity"}
+fw = [FEAT_WORDS.get(x, x) for x in R["model_features"]]
+model_words = ", ".join(fw[:-1]) + " and " + fw[-1]
+same = R["same_decisions_as_A"]
+if all(same.values()):
+    extras = "Adding role-fit or familiarity did not change a single decision."
+else:
+    extras = "Chosen from three candidate models by cross-validated log loss on the training weeks."
+```
+
+```{python}
+# numbers for the speaker notes (press S during the talk to open them)
+import math
+money = lambda x: f"${x:,.0f}" if x >= 0 else f"−${-x:,.0f}"
+NOTE_WORDS = {"severity_id": "severity", "cloud_analytics": "Cloud Analytics flag", "n_techniques": "number of techniques",
+              "role_fit_pct": "role-fit", "familiarity_guarded": "guarded familiarity"}
+cf = R.get("coefs", {})
+coef_txt = ("; ".join(f"{NOTE_WORDS.get(f, f)} OR {c['or']:.2f} (95% {c['or_lo']:.2f}–{c['or_hi']:.2f})"
+                      for f, c in cf.items()) if cf else "see the Model section of the notebook")
+b0 = R.get("intercept")
+sev = cf.get("severity_id", {}).get("coef")
+if b0 is not None and sev is not None:
+    p_ = lambda z: 1 / (1 + math.exp(-z))
+    example = (f"average alert: log-odds {b0:.2f}, p = {pct(p_(b0))}; severity +1 SD: p = {pct(p_(b0 + sev))}; "
+               f"+2 SD: p = {pct(p_(b0 + 2 * sev))} (cutoff {pct(R['cutoff'])})")
+    need = math.log(R["cutoff"] / (1 - R["cutoff"])) - b0
+    example += f". The inputs must add {need:.2f} to the log-odds before an alert is escalated."
+else:
+    example = "see the worked example in the study guide"
+pen_txt = (f"C = {R['penalty_C']:.3g}" if "penalty_C" in R else "C from the notebook")
+cv = R.get("cv_logloss", {})
+cv_txt = (", ".join(f"{k} {v_:.4f}" for k, v_ in cv.items()) if cv else "A lowest")
+hl = R.get("heldout_logloss", {})
+ll_txt = (f"{hl['model']:.4f} vs {hl['constant']:.4f} for a constant guess" if hl else "see the calibration cell")
+sim = R.get("sim", {})
+sim_txt = (f"refits at this size spread {sum(sim['spread_train']) / max(sum(sim['spread_10x']), 1e-9):.1f}× wider "
+           "than at 10× the data" if sim else "coefficients come back tight only with much more data")
+sens_txt = "; ".join(f"{key.replace('c_FN = ', '')}: t {s['cutoff t']:.3f}, escalates {int(s['escalated by model'])}, "
+                     f"model {money(s['model'])} vs close-all {money(s['close every alert'])}"
+                     for key, s in R["sens"].items())
+d_esc = R["diff"].get(f"{M} − escalate every alert")
+esc_txt = (f"{money(d_esc[0])} (95% {money(d_esc[1])} to {money(d_esc[2])})" if d_esc else "see the notebook")
+rule_nog = R["costs"]["rule: escalate unless familiar"]
+```
 
 ## Action
 
-What should be done. Replace this sentence.
+<p class="kicker">What to do on Monday</p>
+
+<p class="lead">Escalate an endpoint alert when the model's probability that it is an attack is above
+<strong>`{python} pct(R["cutoff"])`</strong>; close the rest. The model recommends, <strong>the analyst makes the call</strong>.</p>
+
+<div class="stats">
+<div class="stat"><div class="num">`{python} f"{esc} of {n}"`</div><div class="lbl">alerts escalated in the held-out weeks (`{python} pct(esc / n, 0)`)</div></div>
+<div class="stat"><div class="num">`{python} f"{caught} of {k}"`</div><div class="lbl">real attacks among the escalated alerts</div></div>
+<div class="stat warn"><div class="num">Don't</div><div class="lbl">auto-close "familiar" alerts: the familiarity rule missed `{python} f"{fam_missed} of {k}"` attacks</div></div>
+</div>
+
+::: {.small}
+Cutoff *t* = c<sub>FP</sub> / (c<sub>FP</sub> + c<sub>FN</sub>) = 1,000 / 21,000. Escalating a false alarm costs \$1,000; closing a real attack costs \$20,000.
+:::
 
 ## Reason
 
-Why, in the decision maker's units. The held-out score in `analysis.ipynb` has to agree with this slide.
+<p class="kicker">Held-out weeks, `{python} period`</p>
+
+:::: {.columns style="align-items:center; display:flex"}
+::: {.column width="58%"}
+![](fig/slide_costs.png){width="100%" style="margin-top:0.6em"}
+:::
+::: {.column width="42%"}
+<p class="lead">On `{python} f"{n}"` alerts the model never saw, it cost <strong>`{python} money(cm["cost / incident"])`</strong> per alert against
+<strong>`{python} money(cc["cost / incident"])`</strong> for closing every alert: `{python} money(saving)` less
+(`{python} pct(share_saved, 0)`).</p>
+
+<p class="lead muted" style="font-size:0.7em">It is `{python} verdict`</p>
+
+<p class="small">Logistic regression fitted by log loss on `{python} model_words`. `{python} extras`</p>
+:::
+::::
 
 ## Risk
 
-The main risk of the action: a probability or a cost, not the held-out score.
+<p class="kicker">The price of closing alerts</p>
+
+<div class="stats">
+<div class="stat dark"><div class="num">`{python} pct(rk["rate"])`</div><div class="lbl">of the alerts the model closes are attacks: `{python} f'{int(rk["attacks_in_closed"])} of {int(rk["closed"])}'` held out (90% interval `{python} pct(rk["lo"])`–`{python} pct(rk["hi"])`)</div></div>
+<div class="stat warn"><div class="num">`{python} money(20000 * rk["rate"])`</div><div class="lbl">expected cost of each alert it closes (that rate × \$20,000), against \$1,000 to escalate one</div></div>
+<div class="stat"><div class="num">`{python} pct(R["straddle_share"], 0)`</div><div class="lbl">of alerts sit so close to the cutoff that the data cannot say which action is cheaper</div></div>
+</div>
+
+<div class="callout-line">If a missed attack costs \$50,000 instead of \$20,000, the cutoff drops to 2% and the model escalates `{python} f'{int(sens50.get("escalated by model", 0))}'` of `{python} f"{n}"` alerts. The cost of a miss sets how many alerts an analyst reads.</div>
+
 
 ## Value
 
-What it is worth to be less wrong, in the units of the loss.
+<p class="kicker">What being less wrong is worth</p>
+
+<div class="stats">
+<div class="stat dark"><div class="num">`{python} money(v["evpi_per_month"])`</div><div class="lbl">per month: the most a perfect model could save (`{python} money(v["evpi_per_alert"])` per alert, `{python} f'{v["alerts_per_month"]:.0f}'` alerts a month)</div></div>
+<div class="stat"><div class="num">`{python} money(v["one_more_attack_per_alert"])`</div><div class="lbl">per alert for each extra attack caught out of `{python} f"{k}"`: one more catch is worth \$20,000</div></div>
+</div>
+
+<ul class="tight">
+<li><strong>More labelled months</strong>: about 20 attacks on each side of the split would shrink every interval here.</li>
+<li><strong>Departments for unmapped users</strong> and finer activity categories: `{python} pct(R["role_missing"], 0)` of incidents had no usable role-fit; the role model was right `{python} pct(R["role_acc"], 0)` of the time against `{python} pct(R["role_chance"], 0)` by chance.</li>
+<li><strong>Command-line context</strong> for living-off-the-land: tagged by technique name, `{python} pct(R["lotl_share"], 0)` of alerts look like it.</li>
+</ul>

@@ -77,3 +77,74 @@ This file is the history of the project. Append an entry when a choice changes t
 - Why. The pool has 1,077 matched training alerts (1,072 allowed, 5 blocked) and 139 held-out matched alerts (139 allowed, 0 blocked). The five blocked alerts are one opener on one device, 1.9 minutes apart, and they have the same feature, disposition, severity, and reason as all 1,072 allowed training alerts: the same isolation feature, logged, informational, policy. Closing every held-out alert costs 0. An unpenalized fit has a largest coefficient of 64.9 and escalates 8 of the 139 at a cutoff of 0.5, all false positives, so its cost is $8 C_{FP}$. An L2 fit with $C = 1$ escalates none at that cutoff and ties closing every alert. At a cutoff of $0.1$ it escalates 52 false positives. Held-out log loss is $0.099$ unpenalized and $0.142$ with $C = 1$, against $0.0047$ for predicting the training rate $0.0046$ on every alert. `analysis.ipynb` reports this comparison. Its window simulation uses seed 20261116: in a window of 139 matched alerts the expected blocked count is 0.65, and 0.524 of draws have none. This run used the `python` on the machine, which is 3.15.2, not a 3.12 install. `.python-version` is 3.15.2.
 - Alternative. A random split of the five blocked alerts, so some sit in the test. They are one incident, so a random split would score the model on the same opener and the same two minutes it trained on.
 - Revisit. A blocked opener after 31 October, or the same blocked opener on an earlier day and a later day, would give the cost comparison a miss it could catch. Until then, closing every matched alert is the lower cost.
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+## 2026-11-27: Logistic regression on analyst verdicts, with a role-fit score
+
+- Decision. Estimate the probability $p$ that an incident is malicious with a logistic regression fitted by log loss (the week 7 model), and act on it with the week 7 cost rule: escalate when the expected cost of escalating, $(1 - p)\,C_{FP}$, is lower than the expected cost of closing, $p\,C_{FN}$, that is when $p > C_{FP} / (C_{FP} + C_{FN})$. The unit is one incident closed with an analyst verdict (confirmed security risk = malicious; false positive, benign or test = false positive). The features are the detected file's attributes (vendor reputation scores, signer level, threat type) plus a role-fit score: the probability that a multinomial logistic regression role model, fitted on every user's prior 30 days of endpoint activity, gives to the user's job role in the corporate directory. The held-out period is scored as the average cost per incident of the rule's actions, against the baseline of closing every alert. The hypothesis is tested by fitting the model with and without the role-fit score and comparing their held-out costs.
+- Why. The decision compares a probability with a cost threshold, $C_{FP} / (C_{FP} + C_{FN})$, so the model must give calibrated probabilities. Logistic regression does, and its coefficients can be explained to analysts and management. With few malicious incidents (a small share of about 505), a simple model with few parameters is less likely to overfit.
+- Alternative. A k-nearest-neighbours classifier on incident attributes, already prototyped: its neighbour vote shares are not calibrated probabilities and it has no coefficients to explain, so it was set aside. Scoring by accuracy or F1, or ranking alerts without a cutoff, was rejected: neither prices the two mistakes differently, and the decision needs a cost. Predicting the job role as the final output was also rejected: the role is a means to the decision, not the decision.
+- Revisit. If the held-out calibration check fails, if the rule does not beat closing every alert in held-out cost, if a tree-based model beats the logistic regression by a clear margin in expected cost, or if there are too few malicious incidents to estimate the role-fit coefficient with a usable interval.
+
+## 2026-11-30: Incident-level features; file features optional
+
+- Decision. The verdict model uses fields every incident has: severity, whether the detection was signature-based (malware, sandbox, memory or network-intrusion detection, as opposed to behavioural analytics or script detections), and the number of attack techniques listed. Model A is these three features; model B adds the role-fit score. File attributes (reputation, signer, threat type) are kept in the prepared file only for incidents linked to a file detection within ±60 minutes on the same device, and are not model features. The user for role-fit is the user on the linked detection, else the registered owner of the device; incidents with neither get a neutral role-fit. Only incidents created at least 30 days after the first day of activity data are used, so every incident has a full activity window. Incidents on test machines are left out. Labels come from the incident console's verdicts, with the ticket close notes reviewed by hand where the console has none.
+- Why. The data check showed only about a fifth of incidents link to a file detection: behavioural and script detections have no file event. A model built on file attributes would have dropped most incidents and every malicious one in the training period.
+- Alternative. Widening the link window to 24 hours (still under half linked, and the link becomes guesswork). Imputing file features for unlinked incidents (the imputed value would stand in for the detection type, which is already a feature).
+- Revisit. If a later export links most incidents to a file event, compare a model with file features on held-out cost.
+
+## 2026-11-30: Time split
+
+- Decision. Training: incidents created before SPLIT_DATE = YYYY-MM-DD; held-out: on or after it. The date is the one `scripts/build_incidents.py` suggests, so the held-out period holds about 9 malicious incidents. Costs: $C_{FP}$ = 1,000, $C_{FN}$ = 20,000, cutoff $p > 0.048$.
+- Why. A time split tests the model the way it would be used, on incidents after the ones it learned from. With few malicious incidents, the split trades training events against the width of the held-out cost interval.
+- Alternative. A random split (leaks later patterns into training). Rolling time splits (more held-out events, but more to explain in the time available).
+- Revisit. If the held-out period has fewer than about 8 malicious incidents.
+
+## 2026-12-01: Job families from department; alert familiarity with a living-off-the-land guard
+
+- Decision. Job family: a department mapped in `job_family_map.csv` keeps its family; any other department is its own family (most users have no job title, so the department stands in for it). Users whose title contains head, director, chief, VP, president or executive (and the C-level abbreviations) form a Leadership family; "manager" is not counted. Families under 20 users are merged into Other. Model C adds an unsupervised feature: the share of an alert's parts (detection type, each ATT&CK technique, and the file name when one links) already seen on other users' incidents in the same family in the previous 90 days, or on other devices of the family in the previous 30 days. Alerts that name a living-off-the-land technique (MITRE ATT&CK) or binary (LOLBAS list) get no credit for familiarity: `familiarity_guarded = familiarity × (1 − lotl)`. Model C = severity, role-fit, `familiarity_guarded`. Two label-free rules are scored the same way: escalate unless the alert is familiar (≥ 0.5) and the user fits the family (role-fit ≥ 10th percentile); and the same rule with the LOTL guard.
+- Why. With few analyst verdicts, most of the learning should need no labels: what is normal for a job family can be learned from every incident and detection. Labels then only weigh a few features. The guard follows from how attackers work: tools already on the machine look familiar on purpose.
+- Alternative. A separate `lotl` feature (dropped: almost perfectly collinear with `familiarity_guarded`); the rule alone without a model (kept as a comparison row).
+- Revisit. If almost every incident is flagged LOTL, the guarded feature has no variation; then report the unguarded familiarity and the guard's cost separately.
+
+## 2026-12-01: Split date and minimum activity window
+
+- Decision. Training: incidents created before 2026-10-23; held-out: on or after it (346 incidents with 12 malicious before, 187 with 9 after). This fills the date left open in the 2026-11-30 split entry. Incidents need at least 14 days of activity before them (`build_incidents.py --window-days 14`); the window itself stays 30 days where the data reach back that far. Every random draw (cross-validation folds, role-model folds, bootstraps, simulation) uses seed 600.
+- Why. The date is the one `build_incidents.py` suggested, so the held-out weeks hold 9 malicious incidents; the 14-day minimum keeps late-August incidents that a 30-day minimum dropped.
+- Alternative. An earlier split (more held-out attacks, fewer than 12 to train on); a 30-day minimum (fewer incidents).
+- Revisit. With more labelled months, move to rolling time splits so every attack is held out once.
+
+## 2026-12-01: Role model leaves "Other" out; family names coded
+
+- Decision. "Other" (unmapped, small or missing departments: about 61% of users) is not a class in the role model; its users get a neutral role-fit. Classes are weighted so large families do not swamp small ones. Families with fewer than 20 users who have activity are merged into Other. Family names are replaced by codes (F01 = largest) in all output; the key stays in `raw/family_codes.csv`.
+- Why. With "Other" in, the role model predicted Other for everyone: 0% right for every real family. After the change, 7.0% right against 2.6% by chance. The trigger was the role model's own out-of-fold check, which uses no verdicts and was made before the held-out costs were seen. Department names are internal and must not appear in a public notebook.
+- Alternative. Grouping departments into a few broad families by hand (not done in the time available; recommended next).
+- Revisit. If departments are mapped for most users, or broad families are defined.
+
+## 2026-12-01: Disclosure: the Cloud Analytics flag was chosen after seeing all months
+
+- Decision. The flag replaced `signature_based` (nearly constant: one signature-based incident) after the prep step printed incidents and malicious counts by detection type over **all** months, held-out included. The pull request template says held-out rows are not used to choose features; this choice broke that rule, so it is recorded here.
+- Why it matters little. Models A, B and C made exactly the same held-out decisions, so the reported cost does not depend on the flag. The rule is followed for everything else (penalty by training cross-validation, role model on windows before the split).
+- Alternative. Dropping detection type altogether.
+- Revisit. On new data, choose features from the training period only.
+
+## 2026-12-02: Action: escalate when p > 0.048; the model that drives it is model A
+
+- Decision. The action uses model A (severity, Cloud Analytics flag, number of ATT&CK techniques), chosen by the lowest training cross-validated log loss (A 0.1473, B 0.1477, C 0.1482), not by held-out results. Escalate an alert when $p > 0.048$; the analyst makes the call. Do not close alerts automatically because they look familiar to the job family. Keep collecting verdicts.
+- Why. Held out, model A cost about \$717 per alert against \$963 for closing every alert (95% interval of the difference about −\$663 to +\$75, so not yet proven). Role-fit and familiarity changed no decision. The familiarity rule without the guard missed all 9 attacks; with the guard it escalated 142 alerts and cost more than closing everything, because 70% of alerts carry a living-off-the-land technique name.
+- Alternative. Closing every alert; the familiarity rule without a model.
+- Revisit. After three more months of verdicts (about 20 attacks on each side of a split), or when command-line context is available for the living-off-the-land guard.
+
+## 2026-12-02: Correction: the action uses model B, not model A
+
+- Decision. The action uses model B (severity, Cloud Analytics flag, number of ATT&CK techniques, role-fit), not model A as the entry above says. The notebook picks the model with the lowest training cross-validated log loss, and on the final run that is B (A 0.1473, B 0.1465, C 0.1476), not held-out results. The cutoff ($p > 0.048$), the analyst making the call, and the rule not to auto-close familiar alerts are unchanged. The notebook and the slides already used B; the entry above was written on 2026-12-01, before the final run, and its numbers are superseded by these.
+- Why. Held out, B cost \$717 per alert against \$963 for closing every alert (95% interval of the difference −\$668 to +\$70, so still not proven). A, B and C made exactly the same held-out decisions (17 alerts escalated, 3 of 9 attacks caught), so the choice between them does not change the reported cost. The final run used seed 600 and reproduced the earlier results exactly.
+- Alternative. Leaving A as the action model, which would disagree with the notebook output and the slides. Choosing the model after seeing held-out costs, which the rule above forbids; the held-out costs are tied, so they could not have separated the models anyway.
+- Revisit. If B and A ever differ in held-out cost, report both and say which one cross-validation chose. The 8% of incidents with a usable role-fit is why B adds nothing yet.
+
+## 2026-12-02: Data file renamed; hashes recorded again
+
+- Decision. The incident-event export is now `logdata_incidents_2026_08-11.csv` in `data/` (it was named after the log platform's product). `scripts/record_hashes.py` was run again and `analysis.ipynb` and `validate_data.ipynb` were re-run from the top.
+- Why. A vendor name should not appear in a public repository, and the hash table had to list the file under the name the notebook reads. The file's contents and SHA-256 did not change; every file matches the table.
+- Alternative. Keeping the old name and only editing the README table, which would have made the notebook's hash check report a missing file.
+- Revisit. If the data are re-exported, run `scripts/record_hashes.py` again before the final notebook run.

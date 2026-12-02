@@ -1,4 +1,7 @@
+# Packages analysis.ipynb imports, with versions, for the interpreter in .python-version.
+# Written by scripts/pin_requirements.py. Rendering presentation.qmd also needs Quarto and jupyter.
 numpy==2.5.4
 pandas==3.1.1
 matplotlib==3.11.2
 scikit-learn==1.9.1
+scipy==1.18.1

@@ -11,9 +11,6 @@ venv/
 data/*
 !data/README.md
 
-# CERT line stays local: notebook, code, decisions, figures, and its data README
-*cert*
-
 *.pt
 *.pth
 *.ckpt
@@ -24,3 +21,17 @@ data/*
 *.onnx
 wandb/
 mlruns/
+
+# internal raw exports (names, notes) and anything packed from them: never committed
+raw/
+*.zip
+presentation_files/
+scripts/*
+!scripts/make_synthetic_data.py
+
+# speaker-notes versions of the deck: kept local, not on GitHub
+presentation_notes.qmd
+presentation_notes.html
+presentation_detailed_notes.qmd
+presentation_detailed_notes.html
+presentation_*notes_files/
